@@ -1,0 +1,1460 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>4 vozes. 1 verdade. — O ARG</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <script 
+        src="https://unpkg.com/tone@14.7.77/build/Tone.js"
+        onerror="console.error('ERRO CRÍTICO: Falha no carregamento inicial do Tone.js do CDN.'); window.toneScriptFailed = true;"
+    ></script>
+
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;700&family=Space+Mono:wght<-400;700&display=swap');
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #000000;
+            color: #E4E4E7; /* stone-200 */
+            transition: all 0.5s ease-in-out;
+            overflow-x: hidden;
+            /* CURSOR ATUALIZADO: Seta diagonal para a esquerda (50% esquerda, 50% para cima) */
+            cursor: url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="%237c3aed" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 19L5 5M11 5L5 5L5 11"/></svg>'), auto;
+        }
+
+        /* CORREÇÃO DO CURSOR: Força elementos interativos a herdarem o cursor customizado do body */
+        .voice-card,
+        .glitch-button,
+        button,
+        a,
+        [onclick] {
+            cursor: inherit !important;
+        }
+        
+        /* Garante que campos de input usem o cursor de texto normal */
+        #keyword-input,
+        #terminal-input {
+            cursor: text !important;
+        }
+
+        /* Cores base da paleta */
+        :root {
+            --deep-purple: #4c084a; /* Roxo escuro */
+            --dark-gray: #1a1a1a;
+            --soft-white: #f3f4f6;
+            --glitch-color: #7c3aed; /* Violeta principal */
+            --glitch-offset: 2px;
+            --restricted-red: #dc2626; /* Vermelho forte para área restrita (Tailwind red-600) */
+            --hacker-green: #00ff41; /* Verde neon de hacking */
+        }
+
+        /* Estilo Glitch/Distortion para microinteração */
+        .glitch-text {
+            position: relative;
+            display: inline-block;
+        }
+        .glitch-text::before,
+        .glitch-text::after {
+            content: attr(data-text);
+            position: absolute;
+            left: 0;
+            top: 0;
+            transition: opacity 0.1s ease;
+        }
+        .glitch-text:hover::before {
+            text-shadow: 1px 0 var(--glitch-color);
+            clip: rect(0, 9999px, 10px, 0);
+            opacity: 0.8;
+            animation: moveGlitch 0.2s infinite alternate;
+        }
+        .glitch-text:hover::after {
+            text-shadow: -1px 0 #00ffff;
+            clip: rect(10px, 9999px, 20px, 0);
+            opacity: 0.6;
+            animation: moveGlitch 0.3s infinite alternate-reverse;
+        }
+        @keyframes moveGlitch {
+            0% { transform: translate(var(--glitch-offset), 0); }
+            100% { transform: translate(calc(var(--glitch-offset) * -1), 0); }
+        }
+
+        /* --- ESTILOS PARA O GLITCH DA ÁREA RESTRITA (ENTRADA) --- */
+        .glitch-in-animation {
+            opacity: 0;
+            position: relative;
+            transition: opacity 0.5s ease-out; /* Transição base de opacidade */
+        }
+        
+        .glitch-in-animation.glitch-in-start {
+            opacity: 1; /* Torna visível para iniciar a animação */
+            animation: initialGlitch 0.4s 3 ease-in-out forwards; /* 3 repetições */
+        }
+
+        /* Animação que simula 3 pequenos glitches no começo */
+        @keyframes initialGlitch {
+            0% { opacity: 0; transform: skewX(10deg); filter: blur(5px); }
+            10% { opacity: 1; transform: skewX(0); filter: blur(0); }
+            20% { transform: translateX(-2px); }
+            30% { transform: translateX(2px); }
+            40% { transform: translateX(-1px); }
+            50% { transform: translateX(1px); }
+            60% { transform: translateX(0); }
+            80% { opacity: 1; filter: blur(0); }
+            100% { opacity: 1; transform: none; }
+        }
+        
+        /* --- ESTILOS PARA O GLITCH CONTÍNUO DO BANNER (MAIS INTENSO) --- */
+        .glitch-banner-pulse {
+            position: relative;
+            overflow: hidden;
+            animation: restrictedGlitchPulse 1.5s infinite linear; /* AUMENTADO: 4s para 1.5s (mais frequência) */
+        }
+        
+        .glitch-banner-pulse::after {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(255, 0, 0, 0.1); 
+            z-index: 10;
+            opacity: 0;
+            transform: translateX(100%);
+            animation: restrictedGlitchShift 0.8s infinite linear; /* AUMENTADO: 3s para 0.8s (mais frequência) */
+            pointer-events: none;
+        }
+        
+        /* Deslocamento rápido e sutil (Aumentado) */
+        @keyframes restrictedGlitchShift {
+            0% { transform: translateX(100%); opacity: 0; }
+            1% { transform: translateX(-5%); opacity: 0.6; } /* AUMENTADO: Flash 1: -1% para -5%, opacidade 0.4 para 0.6 */
+            2% { transform: translateX(0%); opacity: 0; }
+            5% { transform: translateX(100%); opacity: 0; }
+            10% { transform: translateX(15%); opacity: 0.4; } /* AUMENTADO: Deslocamento 2: 10% para 15%, opacidade 0.2 para 0.4 */
+            11% { transform: translateX(0%); opacity: 0; }
+            100% { transform: translateX(100%); opacity: 0; }
+        }
+
+        /* Pulsação de cor e sombra no contêiner principal (Aumentado) */
+        @keyframes restrictedGlitchPulse {
+            0%, 100% { 
+                box-shadow: 0 0 20px rgba(255, 0, 0, 0.4); /* AUMENTADO: 15px para 20px, 0.3 para 0.4 */
+                transform: none;
+            }
+            50% { 
+                box-shadow: 0 0 35px rgba(255, 0, 0, 0.8); /* AUMENTADO: 25px para 35px, 0.6 para 0.8 */
+            }
+            8% { /* Glitch 1 */
+                transform: skewX(2deg) translateX(3px); /* AUMENTADO: 0.5deg para 2deg, 1px para 3px */
+            }
+            9% {
+                transform: none;
+            }
+            52% { /* Glitch 2 */
+                transform: skewX(-1.5deg) translateX(-3px); /* AUMENTADO: -0.5deg para -1.5deg, -1px para -3px */
+            }
+            53% {
+                transform: none;
+            }
+        }
+
+
+        /* --- ESTILOS DE HACKING PARA TRANSIÇÃO 1/2 --- */
+
+        .hacking-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100vw;
+            height: 100vh;
+            background-color: rgba(0, 0, 0, 1);
+            z-index: 1000;
+            display: flex;
+            flex-direction: column;
+            justify-content: flex-start;
+            align-items: flex-start;
+            padding: 20px;
+            font-family: 'Space Mono', monospace;
+            overflow: hidden;
+        }
+
+        .hacking-text {
+            color: var(--hacker-green);
+            text-shadow: 0 0 5px var(--hacker-green), 0 0 10px rgba(0, 255, 65, 0.4);
+            white-space: pre-wrap;
+            line-height: 1.2;
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            opacity: 0; /* Começa invisível */
+            animation: fadeIn 0.5s forwards;
+            font-size: 10px; /* Pequeno e denso */
+            animation: scrollHack 2.5s forwards linear;
+        }
+        
+        /* Cursor piscante na linha final de sucesso */
+        .hacking-cursor {
+            color: var(--hacker-green);
+            text-shadow: 0 0 5px var(--hacker-green);
+            font-weight: bold;
+        }
+        .hacking-cursor::after {
+            content: '_';
+            animation: blink 0.7s infinite step-end;
+        }
+        
+        @keyframes blink {
+            from, to { color: transparent; }
+            50% { color: var(--hacker-green); }
+        }
+
+        /* Efeito de rolagem/digitação rápida */
+        @keyframes scrollHack {
+            0% { transform: translateY(100%); opacity: 1; }
+            10% { transform: translateY(0); }
+            90% { transform: translateY(0); opacity: 1; }
+            100% { transform: translateY(-100%); opacity: 0; }
+        }
+
+        /* --- NOVOS ESTILOS DE MENSAGEM DO SISTEMA (TRANSIÇÃO 2/2) --- */
+
+        /* CORREÇÃO: Usando a classe Tailwind para garantir que o contêiner de detalhes da voz seja sempre scrollable */
+        .voice-detail-container {
+            overflow-y: auto; /* Permite scroll se o conteúdo for maior que o viewport */
+            max-height: 100vh; /* Ocupa a altura total da tela */
+        }
+        
+        .system-message-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100vw;
+            height: 100vh;
+            background-color: #000; /* Preto total */
+            z-index: 1001; /* Acima do hacking overlay */
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+            font-family: 'Space Mono', monospace;
+            color: #f3f4f6; /* Soft white */
+            font-size: 40px; /* Desktop */
+            text-align: center;
+            line-height: 1.5;
+        }
+
+        .system-message-text {
+            max-width: 90vw;
+            white-space: pre-wrap;
+            /* Adiciona sombra sutil para efeito de tela CRT fraca */
+            text-shadow: 0 0 5px rgba(255, 255, 255, 0.2);
+        }
+
+        /* Efeito Glitch para a mensagem */
+        .message-glitch {
+            position: relative;
+            display: inline-block;
+            transition: opacity 0.5s, transform 0.5s, filter 0.5s; /* Para a animação de saída */
+        }
+        
+        .message-glitch::before,
+        .message-glitch::after {
+            content: attr(data-text);
+            position: absolute;
+            left: 0;
+            top: 0;
+            opacity: 0;
+            transition: opacity 0.1s;
+        }
+
+        /* Aplica o glitch (movimento e cor) - MAIS SUTIL */
+        .message-glitch.active-glitch::before {
+            text-shadow: 1px 0 var(--glitch-color);
+            clip: rect(0, 9999px, 30px, 0);
+            opacity: 0.8;
+            animation: dramaticMoveGlitch 0.3s infinite alternate-reverse;
+        }
+
+        .message-glitch.active-glitch::after {
+            text-shadow: -1px 0 #00ffff;
+            clip: rect(30px, 9999px, 60px, 0);
+            opacity: 0.6;
+            animation: dramaticMoveGlitch 0.4s infinite alternate;
+        }
+
+        /* Animação mais SUTIL para a transição */
+        @keyframes dramaticMoveGlitch {
+            0% { transform: translate(1px, 0); } /* Reduzido de 4px para 1px */
+            100% { transform: translate(-1px, 0); } /* Reduzido de 4px para 1px */
+        }
+
+        /* Efeito de saída dramático (desaparecimento) */
+        .disappear-glitch {
+            opacity: 0 !important;
+            transform: scale(0.98) translateX(2px); /* Movimento de saída mais sutil */
+            filter: blur(2px); /* Blur de saída mais sutil */
+            transition: all 0.35s ease-in;
+        }
+
+
+        .typing-cursor-final {
+            display: inline-block;
+            width: 10px;
+            height: 1.2em;
+            background-color: #f3f4f6;
+            margin-left: 5px;
+            animation: blinkCursor 0.7s infinite step-end;
+            vertical-align: middle;
+        }
+
+        @keyframes blinkCursor {
+            from, to { opacity: 0; }
+            50% { opacity: 1; }
+        }
+
+        /* Altera o tamanho da fonte para mobile */
+        @media (max-width: 768px) {
+            .system-message-overlay {
+                font-size: 28px; /* Mobile */
+            }
+        }
+        /* Efeito de Partículas SUTIS no fundo */
+        .particles {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: -1;
+            background-color: #000000;
+        }
+        .particle {
+            position: absolute;
+            background-color: var(--glitch-color);
+            opacity: 0.1;
+            border-radius: 50%;
+            animation: floatAndFade 15s infinite ease-in-out;
+        }
+        @keyframes floatAndFade {
+            0% { transform: translate(0, 0); opacity: 0.05; }
+            50% { transform: translate(5vw, 5vh); opacity: 0.15; }
+            100% { transform: translate(0, 0); opacity: 0.05; }
+        }
+        /* Definição do Night Mode */
+        .night-mode-active {
+            filter: hue-rotate(20deg) saturate(0.8);
+            transition-delay: 100ms !important;
+        }
+        .night-mode-active .particle {
+            background-color: #00ffff; /* Ciano mais frio */
+        }
+    </style>
+</head>
+<body>
+
+    <div id="app" class="min-h-screen flex flex-col justify-center items-center p-4">
+        <div id="particles-container" class="particles"></div>
+    </div>
+
+    <script type="text/javascript">
+        
+        // Definição da palavra-chave secreta
+        const SECRET_KEYWORD = 'ARGON'; 
+        
+        // --- Configuração de Som (Tone.js) ---
+        let typingSynth;
+        let glitchNoise;
+        let ambientSynth = null;
+        let ambientReverb = null;
+        let ambientLoop = null;
+        let isAudioInitialized = false; 
+        window.toneScriptFailed = false; // Flag para rastrear falha de carregamento do CDN
+        
+        // 1. Configura os synths. Retorna true se bem-sucedido, false caso contrário.
+        function setupAudio() {
+            if (isAudioInitialized) return true; // Já inicializado com sucesso
+            
+            // Verifica se a biblioteca Tone foi carregada antes de tentar usar a referência
+            if (typeof window.Tone === 'undefined' || window.toneScriptFailed) {
+                console.error("ERRO CRÍTICO: Tone.js não está definido. A inicialização de áudio falhou.");
+                isAudioInitialized = false;
+                return false;
+            }
+
+            try {
+                 // 1. Synth de Digitação (Digital Click)
+                typingSynth = new Tone.MembraneSynth({
+                    'pitchDecay': 0.005,
+                    'octaves': 5,
+                    'envelope': {
+                        'attack': 0.001,
+                        'decay': 0.01,
+                        'sustain': 0.001,
+                        'release': 0.01,
+                    },
+                    'volume': -15 // Volume baixo
+                }).toDestination();
+
+                // 2. Synth de Glitch (Ruído Filtrado)
+                glitchNoise = new Tone.NoiseSynth({
+                    'noise': { 'type': 'white' },
+                    'envelope': {
+                        'attack': 0.01, 'decay': 0.1, 'sustain': 0, 'release': 0.05,
+                    },
+                    'filterEnvelope': {
+                        'attack': 0.01, 'decay': 0.05, 'sustain': 0, 'release': 0.01,
+                        'baseFrequency': 1000, 'octaves': 3, 'exponent': 1.2
+                    },
+                    'volume': -10
+                }).toDestination();
+
+                // 3. Configuração do Áudio Ambiente (Drone Atmosférico)
+                ambientReverb = new Tone.Reverb({
+                    decay: 10,
+                    wet: 0.5
+                }).toDestination();
+
+                ambientSynth = new Tone.FMSynth({
+                    oscillator: { type: 'sine' },
+                    envelope: {
+                        attack: 5, release: 10, sustain: 0.8,
+                    },
+                    modulationIndex: 5,
+                    harmonicity: 0.5,
+                    volume: -20 // Volume muito baixo para ser de fundo
+                }).connect(ambientReverb);
+
+                // Loop lento para a melodia (drone)
+                ambientLoop = new Tone.Loop(time => {
+                    ambientSynth.triggerAttackRelease(['C2', 'G2'], '2n', time);
+                }, '4m'); // Loop a cada 4 compassos
+
+                isAudioInitialized = true; // Marca como inicializado
+                console.log("SUCESSO: Tone.js Synths configurados.");
+                return true;
+            } catch (e) {
+                console.error("ERRO: Falha ao configurar synths Tone.js.", e);
+                isAudioInitialized = false;
+                return false;
+            }
+        }
+        
+        // 2. Função para iniciar o AudioContext e o loop de áudio ambiente
+        async function tryPlayAmbient() {
+            // CORREÇÃO CRÍTICA: Se Tone não estiver disponível, aborte imediatamente a lógica de áudio.
+            if (typeof window.Tone === 'undefined' || window.toneScriptFailed) {
+                console.warn("AVISO: Tone.js não está disponível ou falhou ao carregar. Áudio ignorado na interação.");
+                return; 
+            }
+
+            // 1. Inicializa e verifica se a configuração foi bem-sucedida
+            if (!isAudioInitialized) {
+                 if(!setupAudio()) return;
+            }
+
+            // 1. Inicia o AudioContext APÓS a interação do usuário
+            if (Tone.context.state !== 'running') {
+                try {
+                    await Tone.start();
+                    console.log("SUCESSO: AudioContext iniciado.");
+                } catch (e) {
+                    console.error("FALHA: Não foi possível iniciar o AudioContext, erro de permissão:", e);
+                    // Retorna se falhar
+                    return;
+                }
+            }
+
+            // 2. Inicia o Transport (o motor de tempo do Tone.js)
+            if (Tone.Transport.state !== 'started') {
+                Tone.Transport.bpm.value = 40; // Tempo bem lento (40 BPM)
+                Tone.Transport.start();
+                console.log("SUCESSO: Tone.Transport iniciado.");
+            }
+            
+            // 3. Inicia o loop ambiente se ele ainda não estiver tocando
+            if (ambientLoop && !ambientLoop.state) {
+                 ambientLoop.start(0);
+                 console.log("SUCESSO: Drone ambiente Tone.js iniciado e tocando.");
+            }
+        }
+
+        // NOVO: 3. Função para tocar o som de glitch
+        function playGlitchSound() {
+            // Só toca se o Tone.js estiver configurado e o contexto estiver rodando
+            if (isAudioInitialized && typeof window.Tone !== 'undefined' && glitchNoise && Tone.context.state === 'running') {
+                // CORREÇÃO DO ERRO: Adiciona um pequeno offset (+ 0.001) ao tempo de início (Tone.now())
+                // para garantir que o tempo de início seja estritamente no futuro, resolvendo o erro de agendamento.
+                glitchNoise.triggerAttackRelease('32n', Tone.now() + 0.001, 0.6);
+            }
+        }
+        
+        // Definição dos dados da narrativa
+        const voices = [
+            { id: 'shinobu', name: 'Shinobu', symbol: '—', state: 'Por Fora', theme: 'falsa leveza', color: '#4c084a', text: 'Eu sou o que você vê, o sorriso que não pesa. A ausência é a minha presença mais alta. Apenas a casca do que deveria sentir.', lyric: 'O palco está montado, mas a peça nunca começa.', streamLink: '' },
+            { id: 'kurapika', name: 'Kurapika', symbol: '○', state: 'Por Dentro', theme: 'tensão interna', color: '#1a0040', text: 'O ciclo nunca se fecha. A dor é um motor. O que me move não é a busca, mas a memória do que foi roubado. E eu sou o ladrão.', lyric: 'Gritos não têm eco aqui, apenas reverberam nos ossos.', streamLink: '' },
+            { id: 'toga', name: 'Toga', symbol: '\\//', state: 'Por Perto', theme: 'dependência', color: '#6a0000', text: 'Sinto o calor só quando estou próxima demais, e a queima me agrada. Estar incompleta é a única forma de desejar ser preenchida. Por qualquer um.', lyric: 'Eu me desfiz em pedaços só para caber no seu espelho.', streamLink: '' },
+            { id: 'shinji', name: 'Shinji', symbol: '.', state: 'Por Fim', theme: 'reconciliação', color: '#003a3a', text: 'O silêncio não é mais uma ameaça, mas um abrigo. O fim é só o começo do que finalmente é real. Sem máscaras, sem fugas, apenas eu. E o som do mar.', lyric: 'O último ponto, a primeira inspiração depois da queda.', streamLink: '' }
+        ];
+
+        // MENSAGENS ATUALIZADAS PARA O TERMINAL SECRETO (Com correção de alinhamento)
+        const argFiles = [
+            { 
+                name: 'for_outside.log', 
+                content: `[SYSTEM LOG 2024.11.30 03:47:12]\\n
+> iniciando observação...\\n
+> sujeito: construindo paredes\\n
+> análise: proteção ou prisão?\\n
+> nota: a linha que divide já não existe\\n
+> ERRO: máscara.fundida.com.rosto\\n
+> recomendação: remoção impossível\\n
+> status: superfície é profundidade\\n` 
+            },
+            { 
+                name: 'for_inside.tmp', 
+                content: `arquivo temporário | não salvo | perdido\\n
+//////////////////////////////////\\n
+o vazio cresce\\n
+cada dia um pouco mais\\n
+preenchido com versões de mim\\n
+que não reconheço\\n
+//////////////////////////////////\\n
+AVISO: núcleo instável (PALAVRA-CHAVE: ARGON)\\n
+processo: auto_destruição.exe\\n
+tempo restante: ∞\\n
+//////////////////////////////////\\n
+mas no centro do buraco negro\\n
+há uma singularidade\\n
+você precisa atravessar\\n`
+            },
+            { 
+                name: 'for_near.bin', 
+                content: `01100110 01110010 01100101 01110001\\n
+[convertendo binário para humano...]\\n
+\\n
+frequências detectadas:\\n
+- dor compartilhada: 98.7%\\n
+- alegria refletida: 87.3%\\n
+- solidão conectada: 100%\\n
+\\n
+você sente o que eu sinto?\\n
+ou eu sinto o que você sente?\\n
+\\n
+a ponte entre nós\\n
+é feita do mesmo material\\n
+que nos separa\\n
+\\n
+[sinal perdido]\\n
+[reconectando...]\\n
+[sempre reconectando...]\\n`
+            },
+            { 
+                name: 'for_end.txt', 
+                content: `tudo que começa, termina.\\n
+tudo que termina, recomeça.\\n
+\\n
+o ponto final é uma mentira confortável.\\n
+ele nos dá a ilusão de conclusão.\\n
+\\n
+mas você sabe a verdade:\\n
+não há fim.\\n
+apenas pausas entre respirações.\\n
+\\n
+.\\n
+..\\n
+...\\n
+\\n
+fim?\\n
+não.\\n
+recomeço. \\n` 
+            }
+        ];
+
+        // 2. Criação de Partículas de Fundo
+        function createParticles() {
+            const container = document.getElementById('particles-container');
+            if (!container) return;
+            // Cria um número pequeno de partículas para ser sutil
+            for (let i = 0; i < 20; i++) {
+                const p = document.createElement('div');
+                p.classList.add('particle');
+                p.style.width = `${Math.random() * 2 + 1}px`;
+                p.style.height = p.style.width;
+                p.style.left = `${Math.random() * 100}vw`;
+                p.style.top = `${Math.random() * 100}vh`;
+                p.style.animationDelay = `${Math.random() * 15}s`;
+                container.appendChild(p);
+            }
+        }
+
+        // 3. Função para simular o efeito de digitação com som
+        function typeText(element, text, delay = 50) {
+            return new Promise(resolve => {
+                let i = 0;
+                // Pedaços de texto para simular o typing (ignora as tags <br>)
+                const textChunks = text.split(/(\\n)/g).filter(chunk => chunk.length > 0);
+                let currentChunkIndex = 0;
+                let charIndexInChunk = 0;
+                
+                // Variável para controlar a frequência do som
+                let soundCounter = 0;
+
+                // CORREÇÃO: Verifica se o synth existe antes de tentar tocar
+                // E se o AudioContext foi iniciado
+                const canPlaySound = isAudioInitialized && typeof window.Tone !== 'undefined' && typingSynth && Tone.context.state === 'running';
+
+                const interval = setInterval(() => {
+                    if (currentChunkIndex < textChunks.length) {
+                        let chunk = textChunks[currentChunkIndex];
+                        
+                        if (chunk === '\\n') {
+                            element.innerHTML += '<br>';
+                            currentChunkIndex++;
+                            charIndexInChunk = 0;
+                            return;
+                        }
+
+                        if (charIndexInChunk < chunk.length) {
+                            // Adiciona o próximo caractere
+                            const char = chunk.charAt(charIndexInChunk);
+                            element.innerHTML += char;
+                            charIndexInChunk++;
+
+                            // Toca o som de digitação
+                            if (canPlaySound && char.trim() !== '') {
+                                soundCounter++;
+                                // Toca um som de pitch diferente a cada 3 caracteres para variar
+                                if (soundCounter % 3 === 0) {
+                                     typingSynth.triggerAttackRelease(Math.random() > 0.5 ? 'G6' : 'A6', '16n', Tone.context.currentTime, 0.5);
+                                } else {
+                                     typingSynth.triggerAttackRelease('C7', '32n', Tone.context.currentTime, 0.4);
+                                }
+                            }
+                        } else {
+                            currentChunkIndex++;
+                            charIndexInChunk = 0;
+                        }
+
+                    } else {
+                        // Terminou de digitar tudo
+                        clearInterval(interval);
+                        resolve();
+                    }
+                }, delay);
+            });
+        }
+
+        // 4. Navegação do SPA
+        function navigate(path) {
+            window.scrollTo(0, 0); // Reset scroll on navigation
+            currentPage = path;
+            window.location.hash = path; // Atualiza o hash para simular a URL
+            
+            const voiceMatch = path.match(/^\/voice\/(\w+)$/);
+            if (voiceMatch) {
+                currentVoice = voices.find(v => v.id === voiceMatch[1]);
+            } else {
+                currentVoice = null;
+            }
+
+            // Controle do Tone.Transport (motor de loop de áudio ambiente)
+            // Apenas tenta controlar se a biblioteca foi inicializada com sucesso E se Tone está definido
+            if (isAudioInitialized && typeof window.Tone !== 'undefined' && Tone.context.state === 'running' && Tone.Transport) {
+                 const shouldBePlaying = path === '/' || path === '/voices' || path === '/root';
+                 
+                 if (shouldBePlaying && Tone.Transport.state !== 'started') {
+                     // Inicia o loop se for uma das páginas ambientais
+                     Tone.Transport.start();
+                 } else if (!shouldBePlaying && Tone.Transport.state === 'started') {
+                     // Para o loop se sair das páginas ambientais
+                     Tone.Transport.stop();
+                 }
+            }
+
+            render();
+        }
+
+        // 5. Sequência de Mensagem do Sistema (Nova Fase) com Sons
+        function startSystemMessageSequence() {
+            // Verifica se o glitchNoise existe e se o contexto está rodando
+            const canPlaySound = isAudioInitialized && typeof window.Tone !== 'undefined' && glitchNoise && Tone.context.state === 'running';
+
+            // --- NOVO CONTEÚDO DA MENSAGEM ---
+            const messages = [
+                
+                "Oi?",
+                "Estás Aí?",
+                "Como?",
+                "Como você conseguiu o acesso?",
+                "Bom.. Isso não importa mais.",
+                "Preste atenção...",
+                "Toda pessoa tem quatro versões:",
+                "a que mostra, a que guarda,",
+                "a que pede, e a que decide.",
+                "Já encontrei as minhas.",
+                "Encontre as suas.",
+                "Qual das quatro é você agora?",
+                "Descubra agora, antes que seja tarde..."
+            ];
+            // ----------------------------------
+
+            const overlay = document.createElement('div');
+            overlay.id = 'system-message-overlay';
+            overlay.className = 'system-message-overlay';
+            
+            // Container para o texto (será reescrito a cada mensagem)
+            const textContainer = document.createElement('div');
+            textContainer.className = 'system-message-text';
+            overlay.appendChild(textContainer);
+            document.body.appendChild(overlay);
+
+            let sequence = Promise.resolve();
+            const typingDelay = 50; // Delay por caractere
+            const messagePause = 1500; // Pausa entre mensagens
+
+            messages.forEach((msg, index) => {
+                sequence = sequence.then(() => {
+                    // 1. Efeito de DESAPARECIMENTO + SOM DE GLITCH
+                    if (textContainer.children.length > 0) {
+                        const oldLine = textContainer.firstChild;
+                        
+                        // Toca o som de glitch
+                        if (canPlaySound) {
+                            playGlitchSound(); // Chamada para a função corrigida
+                        }
+                        
+                        // Aplica a classe de glitch de saída
+                        oldLine.classList.add('disappear-glitch');
+                        // Remove o elemento anterior após a transição
+                        return new Promise(resolve => {
+                            setTimeout(() => {
+                                textContainer.innerHTML = ''; // Limpa o container
+                                resolve();
+                            }, 350); // Tempo para o efeito 'disappear-glitch'
+                        });
+                    }
+                    return Promise.resolve(); // Se for a primeira mensagem, continua
+                }).then(() => {
+                    // 2. Cria o novo container de linha e o cursor
+                    const lineContainer = document.createElement('p');
+                    
+                    // Aplica a classe de Glitch
+                    const textContentSpan = document.createElement('span');
+                    textContentSpan.classList.add('message-glitch', 'active-glitch');
+                    textContentSpan.setAttribute('data-text', msg); // O atributo data-text é necessário para o glitch
+                    lineContainer.appendChild(textContentSpan);
+
+                    const cursor = document.createElement('span');
+                    cursor.className = 'typing-cursor-final';
+                    lineContainer.appendChild(cursor);
+                    
+                    textContainer.appendChild(lineContainer);
+
+
+                    // 3. Digitação (o typeText agora digita no span interno)
+                    return typeText(textContentSpan, msg, typingDelay).then(() => {
+                        // 4. Remove o cursor após a digitação
+                        cursor.remove();
+                        
+                        // 5. Pausa entre mensagens
+                        if (index < messages.length - 1) {
+                            return new Promise(r => setTimeout(r, messagePause));
+                        }
+                    });
+                });
+            });
+
+            // Navegação final após a sequência terminar
+            sequence.then(() => {
+                setTimeout(() => {
+                    // Aplica um último desaparecimento de glitch
+                    if (textContainer.firstChild) {
+                         // Toca o som final de glitch
+                        if (canPlaySound) playGlitchSound(); // Chamada para a função corrigida
+                        textContainer.firstChild.classList.add('disappear-glitch');
+                    }
+                    
+                    setTimeout(() => {
+                        document.body.removeChild(overlay);
+                        document.getElementById('app').style.opacity = '1';
+                        // AQUI ESTÁ A MUDANÇA: Navega para a nova página do botão secreto
+                        navigate('/secret-button'); 
+                    }, 500); // Espera o glitch final
+                }, 1500); // Pausa 1.5s na mensagem final ("Preste atenção...")
+            });
+        }
+
+
+        // 6. Sequência de Hacking (Fase 1)
+        function startHackingSequence() {
+            // Desativa a navegação normal e esconde o conteúdo principal
+            document.getElementById('app').style.opacity = '0'; 
+
+            const overlay = document.createElement('div');
+            overlay.className = 'hacking-overlay';
+            
+            // Simulação de código de hacking
+            const codeLines = [
+                '// INICIANDO SEQUÊNCIA DE ACESSO REMOTO - PROTOCOLO ARGON',
+                'CONNECTING TO SERVER: 192.168.1.137...',
+                'AUTHENTICATION SUCCESSFUL (KEYWORD: ARGON)',
+                '-------------------------------------------------------',
+                'BYPASSING FIREWALL: OK [200]',
+                'DECRYPTING DATA STREAMS: 80%...',
+                'INJECTING SHELLCODE: 0x4B3A8F_KERNEL_ACCESS_GRANTED',
+                'INITIALIZING ROOT TERMINAL...',
+                'FILE SYSTEM MOUNTED: /dev/data/voices/secret',
+                'CACHE DUMP: 010101010111000101110010011001100111',
+                '0x726f6f74 (root) access granted.',
+                '-------------------------------------------------------',
+                'SPOOLING ENVIRONMENT VARIABLES...',
+                'P_ID=32768, U_ID=USER_ARGON, TTY=/dev/pts/0',
+                'LOADING ARG_TERMINAL.SH...',
+                'EXEC: /root/entrypoint.sh',
+                'ACCESS GRANTED. REDIRECTING IN 2...',
+                'ACCESS GRANTED. REDIRECTING IN 1...',
+                'ACCESS GRANTED. REDIRECTING IN 0...',
+                '///////////////////////////////////////////////////////',
+                'DATA STREAM OPEN. WELCOME, OPERATOR.',
+                '///////////////////////////////////////////////////////',
+                'SYSTEM HASH: 0xDEADBEEF_C0DE_F00D_00000000',
+                'PROCESS: ARGON_INTRUSION_COMPLETE',
+                // Linhas vazias para preencher a tela
+                ...Array(50).fill(''),
+                'INIT: DUMPING LOGS:',
+                '0x0001 | VOID_DATA_STREAM | 48 65 6C 6C 6F',
+                '0x0002 | KURA_PROTOCOL | 75 6E 6C 69 6D 69 74 65 64',
+                '0x0003 | TOGA_REFLECTION | 6F 6E 6C 79 20 62 79 20 79 6F 75',
+                '0x0004 | SHINJI_EXIT | 74 68 65 20 65 6E 64 20 73 20 74 68 65 20 62 65 67 69 6E 6E 69 6E 67',
+                '0x0005 | SHINOBU_MASK | 69 73 20 61 20 6C 69 65'
+            ];
+            
+            const randomCode = () => {
+                let s = '';
+                for (let i = 0; i < 50; i++) {
+                    s += Math.random() < 0.5 ? Math.floor(Math.random() * 16).toString(16).toUpperCase() : Math.random() < 0.75 ? Math.floor(Math.random() * 9) : ' ';
+                }
+                return s + '\n';
+            };
+
+            const codeContent = [...Array(50).fill('').map(randomCode), ...codeLines.map(line => line + '\n')].join('');
+
+
+            overlay.innerHTML = `
+                <div class="hacking-text">
+                    ${codeContent}
+                </div>
+                <div class="mt-auto hacking-cursor text-2xl">
+                    INIT: ACCESS_GRANTED. WELCOME.
+                </div>
+            `;
+
+            document.body.appendChild(overlay);
+
+            // Aguarda a animação (2.5s) e depois chama a próxima sequência
+            setTimeout(() => {
+                document.body.removeChild(overlay);
+                // NOVO PASSO: Transição para a mensagem do sistema
+                startSystemMessageSequence();
+            }, 2500); 
+        }
+
+        // 6. Função para manipular a submissão da palavra-chave secreta
+        window.handleKeywordSubmission = function(event) {
+            // Só continua se Enter for pressionado ou se for um clique de botão (quando o evento é passado como objeto com type: 'click')
+            if (event && event.key !== 'Enter' && event.type !== 'click') return;
+            
+            // Garante que a inicialização de áudio ocorre na primeira interação
+            tryPlayAmbient(); 
+
+            const input = document.getElementById('keyword-input');
+            const message = document.getElementById('keyword-message');
+            const keyword = input.value.trim().toUpperCase();
+            
+            // Previne múltiplas submissões enquanto a animação está rodando
+            if (document.querySelector('.hacking-overlay') || document.querySelector('.system-message-overlay')) return;
+
+            if (keyword === SECRET_KEYWORD) {
+                // ESTILOS DE SUCESSO DO INPUT
+                const inputContainer = input.closest('.flex');
+                if (inputContainer) {
+                    inputContainer.classList.remove('border-red-700');
+                    inputContainer.classList.add('border-green-500');
+                }
+                
+                message.textContent = 'ACESSO CONCEDIDO. INICIANDO SEQUÊNCIA DE HACKING...';
+                message.classList.remove('text-red-500');
+                message.classList.add('text-green-500');
+                
+                input.disabled = true; // Desabilita o input
+                input.value = '***********'; // Esconde a chave
+
+                // CHAMA A NOVA SEQUÊNCIA DE HACKING
+                setTimeout(startHackingSequence, 500);
+
+            } else {
+                // ESTILOS DE FALHA DO INPUT
+                const inputContainer = input.closest('.flex');
+                if (inputContainer) {
+                    inputContainer.classList.add('border-red-700');
+                    inputContainer.classList.remove('border-green-500');
+                }
+
+                message.textContent = 'ACESSO NEGADO. Tente a chave para as 4 vozes.';
+                message.classList.remove('text-green-500');
+                message.classList.add('text-red-500');
+                input.value = ''; // Limpar o input após falha
+                input.focus();
+            }
+        }
+
+        // --- Renderização das Páginas ---
+
+        // 1. Landing Page
+        function renderLanding() {
+            let symbolInterval = null;
+
+            // Função para alternar o símbolo central
+            const updateSymbol = (el) => {
+                const symbols = ['—', '○', '\\//', '.'];
+                let symbolIndex = 0;
+                symbolInterval = setInterval(() => {
+                    symbolIndex = (symbolIndex + 1) % symbols.length;
+                    el.textContent = symbols[symbolIndex];
+                    el.setAttribute('data-text', symbols[symbolIndex]);
+                }, 3000); // Troca a cada 3 segundos
+            };
+
+            const content = `
+                <div class="h-screen w-full flex flex-col justify-center items-center text-center p-4">
+                    <p id="changing-symbol" data-text="—"
+                       class="glitch-text text-8xl md:text-9xl text-white mb-8 transition-opacity duration-1000 opacity-0 font-light"
+                       style="opacity: 0; transition-delay: ${nightMode ? 0.3 : 0}s;"
+                    >—</p>
+                    <h1 class="text-xl md:text-3xl text-gray-300 font-light tracking-widest uppercase transition-opacity duration-1000 opacity-0"
+                        style="opacity: 0; transition-delay: ${nightMode ? 0.4 : 0.1}s;">
+                        4 vozes. 1 verdade.
+                    </h1>
+
+                    <button onclick="tryPlayAmbient(); navigate('/voices')"
+                            class="glitch-button text-xs mt-8 px-6 py-3 border border-gray-600 hover:border-glitch-color text-gray-400 hover:text-glitch-color transition-all duration-300 rounded-lg tracking-widest font-bold font-mono opacity-0"
+                            style="opacity: 0; transition-delay: ${nightMode ? 0.5 : 0.3}s;">
+                        <span class="glitch-text" data-text="ENTRAR (VOZES)">ENTRAR (VOZES)</span>
+                    </button>
+                    ${nightMode ? '<p class="absolute bottom-4 left-4 text-xs text-red-700 font-mono opacity-50">.::// A hora silênciosa. O sistema está lento. ::. //</p>' : ''}
+                </div>
+            `;
+            app.innerHTML = content;
+
+            // Efeito de fade-in lento
+            setTimeout(() => {
+                const symbolEl = document.querySelector('#changing-symbol');
+                const h1El = document.querySelector('h1');
+                const buttonEl = document.querySelector('.glitch-button');
+
+                if (symbolEl) symbolEl.style.opacity = 1;
+                if (h1El) h1El.style.opacity = 1;
+                if (buttonEl) buttonEl.style.opacity = 1;
+
+
+                // Ativar o loop de troca de símbolo APÓS o fade-in
+                if (symbolEl) updateSymbol(symbolEl);
+            }, 10);
+
+            // Limpeza do intervalo ao navegar
+            window.onunload = () => clearInterval(symbolInterval);
+        }
+
+        // 2. Página das 4 Vozes (Painel Principal)
+        function renderVoicesPanel() {
+            const cardsHtml = voices.map(v => `
+                <div onclick="navigate('/voice/${v.id}')"
+                     onmouseenter="this.classList.add('hover:scale-[1.01]')"
+                     onmouseleave="this.classList.remove('hover:scale-[1.01]')"
+                     data-voice-id="${v.id}"
+                     class="voice-card bg-deep-purple p-6 rounded-xl shadow-xl hover:shadow-glitch-color/30 transition-all duration-300 ease-out transform hover:ring-2 hover:ring-glitch-color/50 min-h-36 flex flex-col justify-between"
+                     style="background-color: ${v.color}; transition-delay: ${nightMode ? 0.1 : 0}s;"
+                >
+                    <h3 class="text-4xl font-light mb-2 text-white/90">${v.symbol}</h3>
+                    <p class="text-sm text-gray-300 uppercase tracking-widest font-mono">${v.name}</p>
+                    <p class="text-xl mt-2 text-soft-white font-bold">${v.state}</p>
+                    <p class="text-xs text-gray-400 mt-1 italic opacity-80">${v.theme}</p>
+                </div>
+            `).join('');
+
+            const content = `
+                <div class="max-w-4xl mx-auto py-16 w-full min-h-screen flex flex-col">
+                    <button onclick="navigate('/')" class="absolute top-4 left-4 text-xs font-mono text-gray-500 hover:text-glitch-color transition duration-300 rounded-lg p-2">
+                        ← // VOLTAR
+                    </button>
+                    
+                    <h1 class="text-3xl md:text-5xl font-light mb-12 text-center text-soft-white tracking-wider opacity-0 transition-opacity duration-700"
+                        style="opacity: 0; transition-delay: ${nightMode ? 0.2 : 0}s;">
+                        As Quatro Vozes.
+                    </h1>
+                    <div class="grid md:grid-cols-2 gap-8 w-full transition-opacity duration-700 opacity-0"
+                         style="opacity: 0; transition-delay: ${nightMode ? 0.3 : 0.1}s;">
+                        ${cardsHtml}
+                    </div>
+
+                    <div id="restricted-area" class="mt-16 w-full flex flex-col items-center glitch-in-animation">
+                        <div class="w-full bg-red-700/80 p-3 shadow-xl transition-all duration-500 hover:bg-red-800/90 hover:shadow-red-800/50 glitch-banner-pulse">
+                            <h2 class="text-3xl md:text-5xl font-extrabold text-white text-center tracking-widest leading-none"
+                                style="text-shadow: 1px 1px 2px rgba(0,0,0,0.5), 0 0 10px rgba(255, 0, 0, 0.4);">
+                                ÁREA RESTRITA
+                            </h2>
+                        </div>
+
+                        <div class="mt-8 flex flex-col items-center w-full max-w-md transition-opacity duration-1000">
+                            <p id="keyword-message" class="text-xs text-red-500 mb-4 h-4 text-center font-mono uppercase">Insira a palavra chave.</p>
+                            
+                            <div class="flex w-full border-2 border-red-700 rounded-lg overflow-hidden transition-all duration-300">
+                                <input type="text" id="keyword-input" placeholder="PALAVRA-CHAVE ARG..."
+                                       class="bg-black/80 text-soft-white p-3 outline-none flex-grow font-mono uppercase text-sm"
+                                       onkeyup="handleKeywordSubmission(event)">
+                                <button onclick="handleKeywordSubmission({ type: 'click' })"
+                                        class="bg-red-700 text-white px-4 py-3 hover:bg-red-900 transition duration-300 font-bold text-sm">
+                                    <span class="glitch-text" data-text="GO">GO</span>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            `;
+            app.innerHTML = content;
+            
+            // Fades iniciais
+            setTimeout(() => {
+                const h1El = document.querySelector('h1');
+                const gridEl = document.querySelector('.grid');
+                if (h1El) h1El.style.opacity = 1;
+                if (gridEl) gridEl.style.opacity = 1;
+            }, 10);
+            
+            // NOVO: Adiciona a animação de Glitch-in após 1.5s
+            const restrictedArea = document.getElementById('restricted-area');
+            if (restrictedArea) {
+                setTimeout(() => {
+                    restrictedArea.classList.add('glitch-in-start');
+                    // Toca um som de glitch para acompanhar
+                    playGlitchSound();
+                }, 1500); 
+            }
+
+
+            // Comportamento sutil: cards "respiram" (scale 1.01 -> 1.0)
+            document.querySelectorAll('.voice-card').forEach(card => {
+                setInterval(() => {
+                    card.style.transform = 'scale(1.01)';
+                    setTimeout(() => {
+                        card.style.transform = 'scale(1)';
+                    }, 500);
+                }, 4000 + Math.random() * 1000); // 4 a 5 segundos de intervalo
+            });
+        }
+
+        // 3. Página de Cada Voz (Individual)
+        function renderVoiceDetail() {
+            if (!currentVoice) return navigate('/');
+
+            const { id, name, symbol, state, color, text, lyric, hidden, streamLink } = currentVoice;
+
+            // Elemento clicável oculto para a página /root (simulando um ARG click)
+            // APLICANDO O GLITCH-TEXT AO COMANDO OCULTO AQUI:
+            const hiddenFragmentHtml = id === 'shinji' ? `
+                <div class="mt-8 w-full text-center">
+                    <p id="hidden-root-link" 
+                        class="text-red-500 hover:text-red-300 transition-colors duration-200 font-mono text-lg cursor-pointer p-2 rounded-md bg-black/50 inline-block shadow-lg border border-red-500 hover:border-red-300"
+                    >
+                        <span class="glitch-text" data-text="$ acessar /root">$ acessar /root</span>
+                    </p>
+                </div>
+            ` : '';
+
+
+            const content = `
+                <div class="max-w-2xl mx-auto py-16 w-full flex flex-col items-center voice-detail-container">
+                    <button onclick="navigate('/voices')" class="absolute top-4 left-4 text-xs font-mono text-gray-500 hover:text-glitch-color transition duration-300 rounded-lg p-2">
+                        ← // VOZES
+                    </button>
+
+                    <div class="w-full h-64 mb-8 rounded-xl relative overflow-hidden shadow-2xl" style="background-color: ${color};">
+                        <div class="absolute inset-0 bg-black/40 backdrop-blur-sm flex justify-center items-center">
+                            <h2 class="text-9xl text-soft-white/20 font-light tracking-tighter">${symbol}</h2>
+                        </div>
+                        <p id="hidden-message" class="absolute inset-0 flex items-center justify-center text-center text-xs text-red-300 p-4 opacity-0 transition-opacity duration-500">
+                            // FRAGMENTO OCULTO // ${hidden}
+                        </p>
+                    </div>
+
+                    <h1 class="text-5xl font-light mb-1 text-soft-white capitalize transition-opacity duration-700" style="transition-delay: ${nightMode ? 0.1 : 0}s;">${name}</h1>
+                    <p class="text-xl font-mono text-glitch-color mb-8 tracking-widest">${state}</p>
+
+                    <p class="text-gray-400 text-center mb-6 max-w-lg italic font-light">"${text}"</p>
+
+                    <div class="text-center mb-8 p-4 border border-gray-700/50 rounded-lg bg-dark-gray/50 w-full">
+                        <p class="text-lg text-soft-white italic">"${lyric}"</p>
+                    </div>
+                    
+                    ${hiddenFragmentHtml}
+
+                    <p class="text-xs mt-4 mb-16 text-gray-600 font-mono opacity-50">(${id})</p>
+
+                    <div id="arg-title-overlay" class="absolute top-1/4 w-full h-1/4 cursor-pointer"></div>
+                </div>
+            `;
+            app.innerHTML = content;
+
+            // Lógica para revelar o fragmento oculto (clique na camada invisível)
+            const hiddenMsgEl = document.getElementById('hidden-message');
+            const overlayEl = document.getElementById('arg-title-overlay');
+            if (overlayEl) {
+                overlayEl.onclick = () => {
+                    hiddenMsgEl.style.opacity = '1';
+                    setTimeout(() => hiddenMsgEl.style.opacity = '0', 5000); // 5s depois esconde
+                };
+            }
+            
+            // Lógica para o link oculto da Toga
+            const hiddenRootLink = document.getElementById('hidden-root-link');
+            if (hiddenRootLink) {
+                hiddenRootLink.onclick = (e) => {
+                    e.stopPropagation(); // Previne o clique de ir para o pai (o card)
+                    navigate('/root');
+                };
+            }
+        }
+
+        // 4. Página /root (Terminal Oculto do ARG) - MANTIDA, mas agora acessível apenas por easter egg
+        function renderRoot() {
+            const rootState = { typingFinished: false }; // Definido localmente
+            // rootState.typingFinished = false; // Removido: já está definido localmente
+
+            const fileListHtml = argFiles.map((f, index) => `
+                <li onclick="loadArgFile('${f.name}')" class="cursor-pointer hover:text-white transition-colors duration-200">
+                    <span class="text-glitch-color">[file]</span> ${f.name}
+                </li>
+            `).join('');
+
+            const content = `
+                <div class="max-w-4xl mx-auto py-16 w-full min-h-screen">
+                    <button onclick="navigate('/voices')" class="absolute top-4 left-4 text-xs font-mono text-gray-500 hover:text-glitch-color transition duration-300 rounded-lg p-2">
+                        ← // VOZES
+                    </button>
+                    
+                    <div class="bg-black border border-glitch-color/50 p-6 rounded-xl shadow-2xl font-mono text-xs md:text-sm">
+                        <p class="text-glitch-color mb-4">Acesso ARGON v.7.1. // Digite um nome de arquivo ou 'help'.</p>
+
+                        <div id="file-list" class="mb-6">
+                            <p class="text-gray-500">// Arquivos disponíveis:</p>
+                            <ul class="list-none pl-4 text-gray-300">
+                                ${fileListHtml}
+                            </ul>
+                        </div>
+
+                        <div id="terminal-output" class="min-h-48 bg-dark-gray p-4 rounded-md overflow-y-auto max-h-[50vh]">
+                            <p class="text-gray-400">root@argon $</p>
+                            <p class="text-gray-400 mb-2">Selecione um arquivo acima...</p>
+                        </div>
+                        
+                        <div class="mt-4 flex">
+                            <span class="text-glitch-color">root@argon $ </span>
+                            <input type="text" id="terminal-input" placeholder="comando ou código..."
+                                class="bg-transparent border-none outline-none flex-grow text-soft-white ml-2 focus:ring-0"
+                                onkeyup="handleTerminalInput(event)"
+                            >
+                        </div>
+                    </div>
+                </div>
+            `;
+            app.innerHTML = content;
+
+            // Função de carregamento e digitação
+            window.loadArgFile = async (fileName) => {
+                const file = argFiles.find(f => f.name === fileName);
+                const output = document.getElementById('terminal-output');
+                const input = document.getElementById('terminal-input');
+                if (!file || !output) return;
+                
+                // 1. Adiciona a mensagem de processamento (cor: glitch-color)
+                output.innerHTML = `<p class="text-glitch-color">processando: ${fileName}...</p><hr class="border-glitch-color/20 my-2">`;
+                input.value = '';
+                
+                // 2. Cria um container para o conteúdo do arquivo com a cor verde (text-green-400)
+                const contentContainer = document.createElement('span');
+                contentContainer.classList.add('text-green-400', 'whitespace-pre-wrap');
+                output.appendChild(contentContainer);
+                
+                // 3. Digita o texto no container verde
+                await typeText(contentContainer, file.content, nightMode ? 30 : 5);
+
+                // 4. Adiciona o prompt final (cor: gray-400)
+                rootState.typingFinished = true;
+                output.innerHTML += `<p class="text-gray-400 mt-2">root@argon $</p>`;
+                output.scrollTop = output.scrollHeight; // Scroll para baixo
+                input.focus();
+            };
+
+            // Função para input no terminal (ARG CODE 101)
+            window.handleTerminalInput = (event) => {
+                if (event.key === 'Enter') {
+                    const input = event.target;
+                    const command = input.value.trim().toLowerCase();
+                    const output = document.getElementById('terminal-output');
+                    input.value = '';
+
+                    output.innerHTML += `<p class="text-soft-white/80">> ${command}</p>`; // Adiciona o comando digitado
+
+                    if (command === '101' || command === 'recomeço') { // O código 101 é revelado no for_end.txt
+                        output.innerHTML += `<p class="text-green-400">ACCESS GRANTED. REDIRECTING...</p>`;
+                        setTimeout(() => navigate('/one'), 1000);
+                    } else if (command === 'argon') {
+                         output.innerHTML += `<p class="text-green-400">CHAVE RECONHECIDA. Acesso já garantido.</p>`;
+                    } else if (command === 'help') {
+                        output.innerHTML += `<p class="text-gray-500">Comandos: [nome_arquivo] | 101/recomeço | help | exit</p>`;
+                    } else if (command === 'exit') {
+                        navigate('/voices');
+                    } else if (argFiles.some(f => f.name.toLowerCase().includes(command))) {
+                        loadArgFile(argFiles.find(f => f.name.toLowerCase().includes(command)).name);
+                    } else {
+                        output.innerHTML += `<p class="text-red-400">ERRO: Comando não reconhecido ou arquivo ausente.</p>`;
+                    }
+
+                    output.scrollTop = output.scrollHeight;
+                }
+            };
+
+            // Carrega o primeiro arquivo automaticamente no modo noturno para dar uma pista
+            if(nightMode) {
+                loadArgFile(argFiles[0].name);
+            }
+        }
+
+        // 5. Página Oculta – /secret-button (Adicionada para o botão "CLIQUE AQUI" com a correção)
+        function renderSecretButtonPage() {
+            // Garante que o áudio ambiente seja parado
+            if (isAudioInitialized && typeof window.Tone !== 'undefined' && Tone.Transport.state === 'started') {
+                 Tone.Transport.stop();
+            }
+
+            const YOUTUBE_URL = "https://www.youtube.com/@ÉoThal3s";
+
+            const content = `
+                <div class="h-screen w-full flex flex-col justify-center items-center text-center p-4 bg-black text-soft-white">
+                    <h1 class="text-3xl md:text-5xl font-mono mb-12 opacity-0 transition-opacity duration-1000">
+                        CONEXÃO ESTABELECIDA.
+                    </h1>
+                    
+                    <button onclick="window.open('${YOUTUBE_URL}', '_blank')"
+        class="glitch-button text-xl md:text-3xl px-10 py-5 bg-white text-black hover:bg-black hover:text-white transition-all duration-300 rounded-lg tracking-widest font-bold font-mono shadow-md hover:shadow-lg hover:shadow-glitch-color/50">
+    <span class="glitch-text" data-text="CLIQUE AQUI">CLIQUE AQUI</span>
+</button>
+
+                    <button onclick="navigate('/')"
+                            class="absolute bottom-4 right-4 text-xs font-mono text-gray-700 hover:text-glitch-color transition duration-300 rounded-lg p-2 opacity-50 transition-opacity duration-1000" style="transition-delay: 1500ms;">
+                        // RECOMEÇAR
+                    </button>
+                </div>
+            `;
+
+            app.innerHTML = content;
+            
+            // Ativa o fade-in do título e do link "recomeçar" (o botão "CLIQUE AQUI" é visível imediatamente)
+            setTimeout(() => {
+                const h1El = document.querySelector('h1');
+                const buttonEl = document.querySelector('.absolute.bottom-4.right-4');
+                if (h1El) h1El.style.opacity = 1;
+                if (buttonEl) buttonEl.style.opacity = 1;
+            }, 100);
+        }
+
+        // 6. Página Final – /one (Mantida, mas agora inacessível pela rota principal)
+        function renderFinalPage() {
+            // Garante que o áudio ambiente seja parado na página final de 'recomeço'
+            if (isAudioInitialized && typeof window.Tone !== 'undefined' && Tone.Transport.state === 'started') {
+                 Tone.Transport.stop();
+            }
+
+            // --- CONTEÚDO DA PÁGINA FINAL (acessível pelo easter egg '101' no /root) ---
+            const content = `
+                <div class="h-screen w-full flex flex-col justify-center items-center text-center p-4 bg-soft-white text-black transition-colors duration-2000">
+                    <h1 class="text-5xl md:text-7xl font-light mb-6 opacity-0 transition-opacity duration-[3000ms]">
+                        Toda pessoa tem quatro versões:
+                    </h1>
+                    <p class="text-lg md:text-xl font-mono text-gray-700 mb-2 tracking-wide opacity-0 transition-opacity duration-[4000ms]" style="transition-delay: 1000ms;">
+                        a que mostra, a que guarda,
+                    </p>
+                    <p class="text-lg md:text-xl font-mono text-gray-700 mb-12 tracking-wide opacity-0 transition-opacity duration-[4000ms]" style="transition-delay: 1500ms;">
+                        a que pede, e a que decide.
+                    </p>
+                    
+                    <p class="text-3xl md:text-4xl font-light text-black mb-8 tracking-wide opacity-0 transition-opacity duration-[4000ms]" style="transition-delay: 2500ms;">
+                        Encontre as suas.
+                    </p>
+                    <p class="text-sm md:text-lg font-mono text-gray-700 mb-12 tracking-wide opacity-0 transition-opacity duration-[4000ms]" style="transition-delay: 3000ms;">
+                        E aí? Qual das quatro é você agora?
+                    </p>
+
+                    <button onclick="navigate('/')"
+                            class="text-sm px-8 py-3 border border-black/30 text-black hover:border-black hover:text-black transition-all duration-500 rounded-lg tracking-widest font-mono opacity-0"
+                            style="transition-delay: 4000ms; opacity: 0;">
+                        RECOMEÇAR
+                    </button>
+                </div>
+            `;
+            // ------------------------------------
+
+            app.innerHTML = content;
+            // Efeito de fade lento e calmante
+            setTimeout(() => {
+                // Seleciona todos os elementos no container e aplica o fade
+                const h1El = document.querySelector('h1');
+                const pEls = document.querySelectorAll('p');
+                const buttonEl = document.querySelector('button');
+                
+                if (h1El) h1El.style.opacity = 1;
+                if (pEls) pEls.forEach(p => p.style.opacity = 1);
+                if (buttonEl) buttonEl.style.opacity = 1;
+            }, 100);
+        }
+
+        // Variáveis de estado global (simulação)
+        let currentPage = '/';
+        let currentVoice = null;
+        let nightMode = false;
+        
+        // NOVO: Adiciona a definição global de rootState para evitar erro de referência no console
+        const rootState = { typingFinished: false };
+
+        // Define se é "night mode" (modo noturno), o que altera a estética e a velocidade da digitação
+        function checkNightMode() {
+            const now = new Date();
+            const hour = now.getHours();
+            // Define o modo noturno entre 22:00 (22) e 06:00 (6)
+            nightMode = (hour >= 22 || hour < 6); 
+
+            // Aplica a classe ao body para os estilos CSS
+            document.body.classList.toggle('night-mode-active', nightMode);
+        }
+
+        // --- Função de Renderização Principal ---
+        function render() {
+            // Garante que o elemento app existe
+            const app = document.getElementById('app');
+            if (!app) {
+                 console.error("ERRO CRÍTICO: Elemento #app não encontrado. A renderização falhou.");
+                 return; 
+            }
+
+            checkNightMode(); // Verifica o modo noturno a cada render
+            
+            // Define o delay da transição principal com base no modo noturno
+            document.body.style.transitionDuration = nightMode ? '1.5s' : '0.5s';
+
+            switch (currentPage) {
+                case '/':
+                    renderLanding();
+                    break;
+                case '/voices':
+                    renderVoicesPanel();
+                    break;
+                case '/root':
+                    renderRoot();
+                    break;
+                case '/secret-button': // NOVO: Nova rota para a página do botão
+                    renderSecretButtonPage();
+                    break;
+                case '/one':
+                    renderFinalPage();
+                    break;
+                default:
+                    if (currentPage.startsWith('/voice/')) {
+                        renderVoiceDetail();
+                    } else {
+                        navigate('/');
+                    }
+            }
+        }
+
+        // --- Inicialização e Event Listeners ---
+        document.addEventListener('DOMContentLoaded', () => {
+            // Define o app no escopo global para o script
+            window.app = document.getElementById('app');
+            if (!window.app) {
+                 console.error("ERRO CRÍTICO: Elemento #app não encontrado no DOMContentLoaded.");
+                 return;
+            }
+            
+            createParticles();
+            
+            // Tenta navegar para o estado inicial baseado no hash (simulação de URL)
+            const initialPath = window.location.hash.substring(1) || '/';
+            navigate(initialPath);
+
+            // Atualiza o modo noturno a cada minuto
+            setInterval(checkNightMode, 60000);
+
+            // Ouvinte de eventos para permitir navegação via URL hash (ex: #/voices)
+            window.addEventListener('hashchange', () => {
+                const hashPath = window.location.hash.substring(1) || '/';
+                navigate(hashPath);
+            });
+
+            // NOVO: Ouvinte de evento global para sons de clique/glitch em elementos interativos
+            document.addEventListener('click', (event) => {
+                let target = event.target;
+                
+                // Percorre a árvore DOM até o body ou até encontrar um elemento interativo
+                while (target && target !== document.body) {
+                    // Verifica se é um botão, link, elemento com 'onclick' ou um cartão interativo
+                    if (target.tagName === 'BUTTON' || 
+                        target.tagName === 'A' || 
+                        target.getAttribute('onclick') || 
+                        target.classList.contains('glitch-button') ||
+                        target.classList.contains('voice-card') ||
+                        target.id === 'hidden-root-link'
+                    ) {
+                        // Garante que o AudioContext está iniciado no clique
+                        tryPlayAmbient(); 
+                        // Toca o som de glitch
+                        playGlitchSound();
+                        break; 
+                    }
+                    target = target.parentElement;
+                }
+            });
+        });
+
+        // Simulação de microdistorção no fundo ao mover o mouse (efeito sutil de microparallax/glitch)
+        document.addEventListener('mousemove', (e) => {
+            const centerX = window.innerWidth / 2;
+            const centerY = window.innerHeight / 2;
+            const offsetX = (e.clientX - centerX) / centerX * 5; // -5 a 5
+            const offsetY = (e.clientY - centerY) / centerY * 5; // -5 a 5
+
+            // Aplica um pequeno filtro de distorção ao corpo/fundo
+            document.body.style.filter = `hue-rotate(${offsetX * 0.5}deg) brightness(1) drop-shadow(${offsetX * 0.1}px ${offsetY * 0.1}px 1px rgba(0,0,0,0.5))`;
+
+            // Micro-parallax nas partículas
+            const particles = document.getElementById('particles-container');
+            if (particles) {
+                 particles.style.transform = `translate(${offsetX * 0.5}px, ${offsetY * 0.5}px)`;
+            }
+        });
+
+        document.addEventListener('mouseleave', () => {
+            // Remove a distorção quando o mouse sai da janela
+            document.body.style.filter = '';
+            const particles = document.getElementById('particles-container');
+            if (particles) {
+                 particles.style.transform = `translate(0, 0)`;
+            }
+        });
+
+
+    </script>
+</body>
+</html>
